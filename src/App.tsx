@@ -40,6 +40,7 @@ export default function App() {
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/dashboard/:section" element={<DashboardPage />} />
+              <Route path="/support/:ticketId" element={<DashboardPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/admin/:section" element={<AdminPage />} />
               <Route path="/login" element={<AuthPage mode="login" />} />

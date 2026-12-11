@@ -89,12 +89,15 @@ interface TicketMessage {
 const VALID_DASHBOARD_SECTIONS: DashboardTab[] = ['overview', 'orders', 'licenses', 'commissions', 'tickets', 'settings'];
 
 export function DashboardPage() {
-  const { section } = useParams<{ section?: string }>();
-  const tab: DashboardTab = VALID_DASHBOARD_SECTIONS.includes(section as DashboardTab)
-    ? (section as DashboardTab)
-    : 'overview';
+  const { section, ticketId } = useParams<{ section?: string; ticketId?: string }>();
+  const tab: DashboardTab = ticketId
+    ? 'tickets'
+    : VALID_DASHBOARD_SECTIONS.includes(section as DashboardTab)
+      ? (section as DashboardTab)
+      : 'overview';
   const { token, user, setClientSession, logoutClient } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [dashboardLoaded, setDashboardLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [orders, setOrders] = useState<DashboardOrder[]>([]);
@@ -124,7 +127,7 @@ export function DashboardPage() {
   usePageSeo({
     title: `${tab === 'overview' ? 'Client Dashboard' : `${tab.charAt(0).toUpperCase() + tab.slice(1)} – Client Dashboard`} | Rose Studio`,
     description: 'Manage Rose Studio orders, license keys, downloads, custom quotes, and support tickets.',
-    canonicalPath: tab === 'overview' ? '/dashboard' : `/dashboard/${tab}`,
+    canonicalPath: ticketId ? `/support/${ticketId}` : tab === 'overview' ? '/dashboard' : `/dashboard/${tab}`,
   });
 
   const loadDashboard = useCallback(async () => {
@@ -144,6 +147,7 @@ export function DashboardPage() {
       setLicenses(data.licenses || []);
       setCustomOrders(data.customOrders || []);
       setTickets(data.tickets || []);
+      setDashboardLoaded(true);
 
       const nextBinds: Record<number, string> = {};
       for (const lic of data.licenses || []) {
@@ -159,6 +163,7 @@ export function DashboardPage() {
 
   useEffect(() => {
     if (token) {
+      setDashboardLoaded(false);
       loadDashboard();
     }
   }, [token, loadDashboard]);
@@ -247,17 +252,43 @@ export function DashboardPage() {
     loadDashboard();
   };
 
-  const openTicketThread = async (ticket: DashboardTicket) => {
+  const openTicketThread = useCallback(async (ticket: DashboardTicket) => {
     if (!token) return;
     setSelectedTicket(ticket);
+    setTicketMessages([]);
     const res = await fetch(`/api/tickets/${ticket.id}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (res.ok) {
-      const data = await res.json();
-      setTicketMessages(data.messages || []);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || 'Could not load ticket.');
+      return;
     }
-  };
+    const data = await res.json();
+    setTicketMessages(data.messages || []);
+  }, [token]);
+
+  useEffect(() => {
+    if (!ticketId) {
+      setSelectedTicket(null);
+      setTicketMessages([]);
+      return;
+    }
+    if (!token || !dashboardLoaded) return;
+
+    const ticket = tickets.find(
+      (item) => String(item.id) === ticketId || item.ticket_code === ticketId,
+    );
+    if (!ticket) {
+      setSelectedTicket(null);
+      setTicketMessages([]);
+      setError('Support ticket not found.');
+      return;
+    }
+
+    setError(null);
+    void openTicketThread(ticket);
+  }, [dashboardLoaded, openTicketThread, ticketId, tickets, token]);
 
   const handleReplyTicket = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -813,11 +844,10 @@ export function DashboardPage() {
                 ) : (
                   <div className="space-y-3">
                     {tickets.map((t) => (
-                      <button
+                      <Link
                         key={t.id}
-                        type="button"
-                        onClick={() => openTicketThread(t)}
-                        className={`w-full text-left rounded-lg border p-4 transition-colors cursor-pointer ${
+                        to={`/support/${encodeURIComponent(t.ticket_code)}`}
+                        className={`block w-full text-left rounded-lg border p-4 transition-colors cursor-pointer ${
                           selectedTicket?.id === t.id
                             ? 'border-red-500/50 bg-[#09090B]'
                             : 'border-white/[0.08] bg-[#09090B]/60 hover:border-white/20'
@@ -828,7 +858,7 @@ export function DashboardPage() {
                           <span className="text-xs text-zinc-400 capitalize">{t.status}</span>
                         </div>
                         <p className="text-sm font-medium text-white mt-1">{t.subject}</p>
-                      </button>
+                      </Link>
                     ))}
                   </div>
                 )}
@@ -836,9 +866,14 @@ export function DashboardPage() {
                 {selectedTicket && (
                   <div className="pt-4 border-t border-white/[0.08] space-y-4">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-white">
-                        {selectedTicket.ticket_code}: {selectedTicket.subject}
-                      </h3>
+                      <div>
+                        <h3 className="text-sm font-semibold text-white">
+                          {selectedTicket.ticket_code}: {selectedTicket.subject}
+                        </h3>
+                        <Link to="/dashboard/tickets" className="mt-1 inline-block text-xs text-zinc-400 hover:text-white">
+                          Back to all tickets
+                        </Link>
+                      </div>
                       <span className="text-xs text-zinc-400 capitalize">{selectedTicket.status}</span>
                     </div>
                     <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
