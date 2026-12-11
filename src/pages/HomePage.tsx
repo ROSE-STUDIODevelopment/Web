@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import { DISCORD_INVITE_URL } from '../components/Navbar';
@@ -14,6 +14,7 @@ import {
 export function HomePage() {
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const homeRef = useRef<HTMLDivElement>(null);
 
   usePageSeo({
     title: 'Rose Studio – Minecraft, Web, Discord & Pterodactyl Engineering',
@@ -42,8 +43,38 @@ export function HomePage() {
     };
   }, []);
 
+  useEffect(() => {
+    const revealElements = homeRef.current?.querySelectorAll('.scroll-reveal');
+    if (!revealElements?.length) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion || !('IntersectionObserver' in window)) {
+      revealElements.forEach((element) => element.classList.add('is-visible'));
+      return;
+    }
+
+    document.documentElement.classList.add('scroll-reveal-ready');
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -32px 0px' },
+    );
+    revealElements.forEach((element) => observer.observe(element));
+
+    return () => {
+      observer.disconnect();
+      document.documentElement.classList.remove('scroll-reveal-ready');
+    };
+  }, []);
+
   return (
-    <div>
+    <div ref={homeRef}>
       {/* Hero Section with dramatic obsidian & crimson volumetric backdrop */}
       <section className="relative overflow-hidden border-b border-white/[0.08]">
         <div className="absolute inset-0">
@@ -111,7 +142,7 @@ export function HomePage() {
 
       {/* Studio Disciplines Bento Showcase */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <div className="scroll-reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
             <p className="text-xs font-medium text-red-400 mb-2">Engineering Disciplines</p>
             <h2 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight text-white">
@@ -127,7 +158,7 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="scroll-reveal grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Featured wide card: Minecraft Infrastructure */}
           <Link
             to="/products/minecraft-plugins"
@@ -239,6 +270,57 @@ export function HomePage() {
         </div>
       </section>
 
+      <section className="border-y border-white/[0.08] bg-[#0C0C0F]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+          <div className="scroll-reveal max-w-2xl mb-10">
+            <p className="text-xs font-medium text-red-400 mb-2">A Clear Path From Idea To Launch</p>
+            <h2 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight text-white">
+              Thoughtful engineering, without the guesswork.
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-zinc-400 leading-relaxed">
+              Work directly with the studio from the first brief through delivery and ongoing support.
+            </p>
+          </div>
+          <div className="scroll-reveal grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              {
+                number: '01',
+                title: 'Share the brief',
+                description: 'Tell us what you are building, who it is for, and the details that matter most.',
+              },
+              {
+                number: '02',
+                title: 'Shape the solution',
+                description: 'We align on scope, technical direction, and a practical plan before work begins.',
+              },
+              {
+                number: '03',
+                title: 'Build and deliver',
+                description: 'Get a polished result, with a clear handoff and a direct line for support.',
+              },
+            ].map((step) => (
+              <article
+                key={step.number}
+                className="rounded-xl border border-white/[0.08] bg-[#121217] p-6 sm:p-7"
+              >
+                <span className="font-mono text-xs text-red-400">{step.number} / 03</span>
+                <h3 className="mt-5 text-lg font-display font-semibold text-white">{step.title}</h3>
+                <p className="mt-2 text-sm text-zinc-400 leading-relaxed">{step.description}</p>
+              </article>
+            ))}
+          </div>
+          <div className="scroll-reveal mt-7">
+            <Link
+              to="/custom-orders"
+              className="btn-crimson inline-flex items-center gap-2 rounded-lg bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-500"
+            >
+              <span>Start a custom project</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Live Catalog Section (Empty honestly until Admin adds products) */}
       <section className="relative overflow-hidden border-t border-white/[0.08] bg-[#0C0C0F]">
         <img
@@ -252,7 +334,7 @@ export function HomePage() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#09090B]/85 via-[#09090B]/75 to-[#09090B] pointer-events-none" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div className="scroll-reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <p className="text-xs font-medium text-red-400 mb-2">Digital Storefront</p>
               <h2 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight text-white">
@@ -362,7 +444,7 @@ export function HomePage() {
 
       {/* Discord Community Callout */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#121217] p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="scroll-reveal relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#121217] p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <img
             src="/src/assets/images/bg_studio_hero_1795808232984.jpg"
             alt=""
